@@ -109,9 +109,26 @@ python -m unittest discover -s tests
 python -m compileall grip_lite scripts tests
 ```
 
+## GRIP-Reflect v8 改进实验
+
+主复现完成后，本项目额外做了一个 Self-RAG-inspired 轻量改进实验：**GRIP-Reflect v8 A/B/C/D + Evidence-Only Reflection**。
+
+- 只在有 retrieved evidence 的 Type-C/Type-D 阶段加入 `[REL_RELEVANT]/[REL_NOISY]` 与 `[SUP_FULL]/[SUP_PARTIAL]/[SUP_NONE]`。
+- `[RETRIEVE]` / `[ANSWER]` 仍负责动作；REL/SUP 只作为 evidence-state scaffold。
+- v8 reflect teacher 只离线改写 Type-C 的 `intermediary` 和 `search_query`，不决定 REL/SUP label，不生成 final answer，不参与推理。
+
+最终 A5 v8 Full 在 eval100 上得到 AvgScore `51.76`，高于主复现 A0 GRIP-Lite 的 `45.81` 和 SingleRAG 的 `37.50`。
+
+主要文档：
+
+- `REFLECT_ABLATION_FINAL_REPORT_CN.md`：v8 ablation 最终报告。
+- `REFLECT_ABLATION_PRESENTATION_CN.md`：答辩材料。
+- `DEFENSE_3MIN_QA_CN.md`：3 分钟答辩稿和 QA。
+- `PAIRED_REFLECT_CASE_STUDY_CN.md`：A0/A5 paired case study。
+- `PROJECT_HANDOFF_CN.md`：交接和人工 push 流程。
+
 ## 项目定位
 
 可以这样介绍本项目：
 
 > 我没有声称做出了一个新的强 RAG 方法，而是在有限算力和短时间内读懂 GRIP 的关键机制，完成低资源复现，跑通数据构造、LoRA SFT、动态检索推理、过程指标评测和多轮整改，并通过 case study 解释哪些提升来自检索规划，哪些仍受数据、teacher、模型规模和无 RL 设置限制。
-
