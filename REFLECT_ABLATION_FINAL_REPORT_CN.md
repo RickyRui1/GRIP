@@ -1,7 +1,5 @@
 # GRIP-Reflect v8 最终展示报告
 
-## 一句话结论
-
 **GRIP-Reflect v8 在 4060 轻量设置下，把 GRIP-Lite 从 `45.81` AvgScore 提升到 `51.76`，相对 SingleRAG `37.50` 提升 `14.26` 分。**
 
 核心收益来自：**让模型在生成检索动作前显式判断 evidence state，并用更精准的 Type-C planning 生成下一跳 query。**

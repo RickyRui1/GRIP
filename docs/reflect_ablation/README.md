@@ -16,4 +16,4 @@ Large local artifacts are intentionally not included:
 - `runs/`
 - `models/`
 
-See `REFLECT_ABLATION_FINAL_REPORT_CN.md` and `REFLECT_ABLATION_PRESENTATION_CN.md` for the final Chinese report and presentation.
+See `REFLECT_ABLATION_FINAL_REPORT_CN.md` for the final Chinese report.

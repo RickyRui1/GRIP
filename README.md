@@ -69,8 +69,6 @@ models/
 ## Main Documents
 
 - `REFLECT_ABLATION_FINAL_REPORT_CN.md`：最终展示报告
-- `REFLECT_ABLATION_PRESENTATION_CN.md`：答辩材料
-- `DEFENSE_3MIN_QA_CN.md`：3 分钟答辩稿和 QA
 - `docs/reflect_ablation/`：最终图表、CSV、机制诊断汇总
 
 ## Environment
