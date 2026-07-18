@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="490.0" y="32" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700">A_i Process Metrics</text>
+<text x="24" y="247.5" transform="rotate(-90 24 247.5)" text-anchor="middle" font-family="Arial" font-size="13" fill="#333">Percent / Count</text>
+<line x1="80" y1="70" x2="80" y2="425" stroke="#333" stroke-width="1"/>
+<line x1="80" y1="425" x2="950" y2="425" stroke="#333" stroke-width="1"/>
+<line x1="75" y1="425.0" x2="950" y2="425.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="429.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">0</text>
+<line x1="75" y1="354.0" x2="950" y2="354.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="358.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">20</text>
+<line x1="75" y1="283.0" x2="950" y2="283.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="287.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">40</text>
+<line x1="75" y1="212.0" x2="950" y2="212.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="216.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">60</text>
+<line x1="75" y1="141.0" x2="950" y2="141.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="145.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">80</text>
+<line x1="75" y1="70.0" x2="950" y2="70.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70" y="74.0" text-anchor="end" font-family="Arial" font-size="11" fill="#555">100</text>
+<text x="152.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">SingleRAG</text>
+<text x="297.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">A0 Main</text>
+<text x="442.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">A2 Balance</text>
+<text x="587.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">A3 Teacher</text>
+<text x="732.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">A4 Reflect</text>
+<text x="877.5" y="465" text-anchor="middle" font-family="Arial" font-size="12" fill="#222">A5 Full</text>
+<rect x="106.1" y="226.2" width="25.0" height="198.8" fill="#2f80ed" rx="2"/>
+<text x="118.6" y="222.2" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">56.0</text>
+<rect x="251.1" y="180.1" width="25.0" height="244.9" fill="#2f80ed" rx="2"/>
+<text x="263.6" y="176.1" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">69.0</text>
+<rect x="396.1" y="144.6" width="25.0" height="280.4" fill="#2f80ed" rx="2"/>
+<text x="408.6" y="140.6" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">79.0</text>
+<rect x="541.1" y="158.8" width="25.0" height="266.2" fill="#2f80ed" rx="2"/>
+<text x="553.6" y="154.8" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">75.0</text>
+<rect x="686.1" y="180.1" width="25.0" height="244.9" fill="#2f80ed" rx="2"/>
+<text x="698.6" y="176.1" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">69.0</text>
+<rect x="831.1" y="158.8" width="25.0" height="266.2" fill="#2f80ed" rx="2"/>
+<text x="843.6" y="154.8" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">75.0</text>
+<rect x="80" y="492" width="14" height="14" fill="#2f80ed"/>
+<text x="100" y="504" font-family="Arial" font-size="12" fill="#222">AnsHit@3</text>
+<rect x="134.8" y="425.0" width="25.0" height="0.0" fill="#27ae60" rx="2"/>
+<text x="147.3" y="421.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">0.0</text>
+<rect x="279.8" y="425.0" width="25.0" height="0.0" fill="#27ae60" rx="2"/>
+<text x="292.3" y="421.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">0.0</text>
+<rect x="424.9" y="354.0" width="25.0" height="71.0" fill="#27ae60" rx="2"/>
+<text x="437.4" y="350.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">20.0</text>
+<rect x="569.9" y="400.1" width="25.0" height="24.9" fill="#27ae60" rx="2"/>
+<text x="582.4" y="396.1" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">7.0</text>
+<rect x="714.9" y="410.8" width="25.0" height="14.2" fill="#27ae60" rx="2"/>
+<text x="727.4" y="406.8" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">4.0</text>
+<rect x="859.9" y="396.6" width="25.0" height="28.4" fill="#27ae60" rx="2"/>
+<text x="872.4" y="392.6" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">8.0</text>
+<rect x="245" y="492" width="14" height="14" fill="#27ae60"/>
+<text x="265" y="504" font-family="Arial" font-size="12" fill="#222">Forced %</text>
+<rect x="163.6" y="425.0" width="25.0" height="0.0" fill="#f2994a" rx="2"/>
+<text x="176.1" y="421.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">0.0</text>
+<rect x="308.6" y="116.1" width="25.0" height="308.9" fill="#f2994a" rx="2"/>
+<text x="321.1" y="112.1" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">87.0</text>
+<rect x="453.6" y="234.5" width="25.0" height="190.5" fill="#f2994a" rx="2"/>
+<text x="466.1" y="230.5" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">53.7</text>
+<rect x="598.6" y="212.0" width="25.0" height="213.0" fill="#f2994a" rx="2"/>
+<text x="611.1" y="208.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">60.0</text>
+<rect x="743.6" y="168.6" width="25.0" height="256.4" fill="#f2994a" rx="2"/>
+<text x="756.1" y="164.6" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">72.2</text>
+<rect x="888.6" y="171.4" width="25.0" height="253.6" fill="#f2994a" rx="2"/>
+<text x="901.1" y="167.4" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">71.4</text>
+<rect x="410" y="492" width="14" height="14" fill="#f2994a"/>
+<text x="430" y="504" font-family="Arial" font-size="12" fill="#222">FullStop %</text>
+<rect x="192.3" y="425.0" width="25.0" height="0.0" fill="#9b51e0" rx="2"/>
+<text x="204.8" y="421.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">0.0</text>
+<rect x="337.4" y="378.9" width="25.0" height="46.1" fill="#9b51e0" rx="2"/>
+<text x="349.9" y="374.9" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">13.0</text>
+<rect x="482.4" y="260.5" width="25.0" height="164.5" fill="#9b51e0" rx="2"/>
+<text x="494.9" y="256.5" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">46.3</text>
+<rect x="627.4" y="283.0" width="25.0" height="142.0" fill="#9b51e0" rx="2"/>
+<text x="639.9" y="279.0" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">40.0</text>
+<rect x="772.4" y="326.4" width="25.0" height="98.6" fill="#9b51e0" rx="2"/>
+<text x="784.9" y="322.4" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">27.8</text>
+<rect x="917.4" y="323.6" width="25.0" height="101.4" fill="#9b51e0" rx="2"/>
+<text x="929.9" y="319.6" text-anchor="middle" font-family="Arial" font-size="10" fill="#333">28.6</text>
+<rect x="575" y="492" width="14" height="14" fill="#9b51e0"/>
+<text x="595" y="504" font-family="Arial" font-size="12" fill="#222">FullOverRet %</text>
+</svg>

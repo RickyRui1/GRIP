@@ -1,0 +1,72 @@
+seed: 42
+
+model:
+  name: models/Qwen2.5-1.5B-Instruct
+  torch_dtype: float16
+  trust_remote_code: true
+  device_map: null
+  add_control_tokens: false
+
+data:
+  dataset_name: hotpotqa/hotpot_qa
+  dataset_config: distractor
+  train_split: train
+  eval_split: validation
+  train_size: 800
+  eval_size: 200
+  output_dir: data/grip_lite
+  fallback_to_toy: true
+
+retrieval:
+  top_k: 3
+  max_retrievals: 2
+
+training:
+  output_dir: runs/grip_lite_qwen25_1_5b
+  max_seq_len: 1024
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  num_train_epochs: 1
+  max_steps: -1
+  learning_rate: 0.0002
+  warmup_ratio: 0.03
+  logging_steps: 10
+  save_steps: 200
+  save_total_limit: 2
+  fp16: true
+  bf16: false
+  gradient_checkpointing: true
+  optim: adamw_torch
+  max_grad_norm: 1.0
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+inference:
+  output_dir: runs/grip_lite_qwen25_1_5b/predictions
+  max_input_tokens: 1536
+  max_new_tokens: 96
+  do_sample: false
+  temperature: 0.0
+  top_p: 1.0
+  log_every: 20
+
+evaluation:
+  output_dir: runs/grip_lite_qwen25_1_5b/eval
+
+se_qa:
+  output_dir: data/se_qa
+
+quick:
+  train_size: 64
+  eval_size: 24
+  max_steps: 20
+  max_new_tokens: 80
