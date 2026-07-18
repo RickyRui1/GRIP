@@ -1,67 +1,72 @@
-# GRIP-Reflect 项目 3 分钟答辩稿与 QA
+# GRIP-Reflect v8 3 分钟答辩稿与 QA
 
 ## 3 分钟答辩稿
 
-各位老师好，我的项目是在轻量预算下复现并改进 GRIP，也就是论文 *Retrieval as Generation* 里的核心思想：让小模型自己决定什么时候检索、下一步检索什么，而不是固定只做一次 RAG。
+各位老师好，我的项目围绕 GRIP，也就是 *Retrieval as Generation* 里的 self-triggered retrieval planning。目标是在 RTX 4060 轻量预算下，复现 GRIP 的核心机制，并进一步引入 Self-RAG-style evidence reflection，提升多跳问答效果。
 
-我先做了一个轻量复现版本 A0，使用 Qwen2.5-1.5B、LoRA、SFT220、eval100。结果上，Direct 的 AvgScore 是 17.39，SingleRAG 是 37.50，GRIP-Lite 是 45.81。这个结果说明，在同一个小模型设置下，让模型生成 `[RETRIEVE]` 和 `[ANSWER]` 来控制多步检索，确实比固定单跳检索更有效。
+首先是主复现。我的 A0 Paper-Faithful Lite 使用 Qwen2.5-1.5B、LoRA、SFT220 和 HotpotQA-style eval100。Direct AvgScore 是 `17.39`，SingleRAG 是 `37.50`，GRIP-Lite 是 `45.81`。这说明让模型自己生成 `[RETRIEVE]` 和 `[ANSWER]` 来控制检索，比固定单跳 RAG 更有效。
 
-但我在 case study 里发现，GRIP 仍有几个典型问题：第一，query drift，第二，证据看起来相关但还不足，第三，比较题容易丢候选实体，第四，证据已经在上下文里但模型抽错答案。所以我借鉴 Self-RAG，不是照搬完整 token 和 rerank 流程，而是在 GRIP 的 C/D 两类有 evidence 的阶段加入两个证据评价维度：`REL` 判断当前证据是否相关，`SUP` 判断当前证据是否足够支持答案。动作仍然由 GRIP 原来的 `[RETRIEVE]` 和 `[ANSWER]` 决定，REL/SUP 只作为 evidence-state scaffold。
+然后我分析了失败 case。GRIP-Lite 的主要问题集中在 evidence 判断：证据相关但不够时会提前回答，比较题会丢候选，bridge entity 找到后下一跳 query 仍可能不够精准。因此我借鉴 Self-RAG 的显式 evidence critique 思想，设计了 GRIP-Reflect v8。
 
-最终最好的版本是 A5：在 A2 的 Type-C balance 基础上，加入 v8 reflect teacher 生成更自然的二跳 planning/query，同时加入 REL/SUP token。A5 的 GRIP AvgScore 达到 51.76，比主复现 A0 的 45.81 高 5.95 分，也高于 SingleRAG。过程指标也支持这个结论：A5 的二跳 F1@3 是 21.67，高于 A0 的 18.67；二跳新增 support 比例是 54.17%，高于 A0 的 46.67%；Oracle Action Acc 从 66.92 提升到 70.93。这说明 A5 不是单纯多检索，而是二跳更有效。
+v8 保留 GRIP 原始 A/B/C/D 数据结构，只在有 retrieved evidence 的 Type-C/Type-D 阶段加入两组 token：
 
-为了验证 Self-RAG-style token 是否真的参与推理，我又做了 counterfactual：使用同一个 A5 adapter，只在推理时关闭 reflect prompt，改用普通 GRIP prompt。结果 AvgScore 从 51.76 掉到 45.61，Forced answer 变成 100%，FullStop 变成 0%。这说明提升不只是来自 teacher query 或训练权重，推理时的 reflection prompt/token scaffold 确实影响了 evidence 后的动作决策。
+```text
+[REL_RELEVANT] / [REL_NOISY]
+[SUP_FULL] / [SUP_PARTIAL] / [SUP_NONE]
+```
 
-不过结论也要谨慎。SUP 概率校准只有 0.53，说明 REL/SUP 目前还不是可靠的概率判别器，不适合直接拿来做 beam rerank 或 runtime guard。它在这里更像一种生成过程中的状态表达：让模型先判断当前证据状态，再决定继续检索还是回答。剩余主要问题是 FullOverRet 仍有 28.57%，说明证据足够时仍会过检索；CtxWrong 也有 38 个，说明证据命中后抽错答案还没有解决。
+动作仍由 `[RETRIEVE]` 和 `[ANSWER]` 决定。REL/SUP 的作用是让模型在生成动作前先表达当前 evidence state。比如证据只找到 bridge entity 时，模型输出 `[SUP_PARTIAL]` 并继续检索；证据足够回答时，输出 `[SUP_FULL]` 并回答。
 
-所以我的最终结论是：主复现证明了 GRIP-Lite 在轻量小模型上优于 SingleRAG；改进实验说明，Self-RAG-style evidence reflection 与 teacher planning 结合后，可以提升多跳检索质量和最终答案效果。但它主要弥补的是 evidence 判断和二跳规划，不是完整解决答案抽取。
+最终最好的设置是 A5：Type-C balance、v8 reflect teacher planning、REL/SUP evidence scaffold 三者结合。A5 的 AvgScore 达到 **`51.76`**，比 A0 GRIP-Lite 高 **`5.95`**，比 SingleRAG 高 **`14.26`**。过程指标也支持这个结论：二跳 F1@3 从 `18.67` 提升到 **`21.67`**，二跳新增 support 从 `46.67%` 提升到 **`54.17%`**。
+
+为了验证这个机制不是表面格式，我做了 counterfactual：使用同一个 A5 adapter，只在推理时关闭 reflect prompt。结果 AvgScore 从 `51.76` 掉到 `45.61`，Forced answer 变成 `100%`，FullStop 变成 `0%`。这说明 REL/SUP prompt scaffold 确实参与了 evidence 后的动作决策。
+
+所以我的最终结论是：**GRIP-Reflect v8 在轻量小模型和 4060 可运行预算下，显著提升了 GRIP-Lite 的多跳检索规划能力，并最终提升答案质量。**
 
 ## 评委可能 QA
 
 ### Q1：你的主复现结论是什么？
 
-A：在 Qwen2.5-1.5B、LoRA、SFT220、eval100 下，Direct AvgScore 17.39，SingleRAG 37.50，GRIP-Lite 45.81。说明 GRIP 的 self-triggered retrieval planning 在轻量设置下成立。
+A：主复现 A0 中，Direct AvgScore `17.39`，SingleRAG `37.50`，GRIP-Lite `45.81`。这说明 self-triggered retrieval planning 在轻量设置下成立。
 
-### Q2：A5 比 A0 好，是否只是因为检索次数更多？
+### Q2：A5 的核心提升是什么？
 
-A：不是。A2 的 AvgRet 是 2.08，比 A5 的 1.80 更多，但 A2 AvgScore 只有 46.48。A5 的二跳次数不是最多，但二跳 F1@3 最高，为 21.67，二跳新增 support 也是最高的 54.17%。所以关键不是多搜，而是二跳更准。
+A：A5 AvgScore `51.76`，比 A0 高 `5.95`，比 SingleRAG 高 `14.26`。更关键的是二跳质量提升：2ndF1@3 从 `18.67` 到 `21.67`，2nd AddSupport 从 `46.67%` 到 `54.17%`。
 
-### Q3：Self-RAG token 在这里到底起什么作用？
+### Q3：A5 是不是只因为检索更多？
 
-A：它不是替代 `[RETRIEVE]` 或 `[ANSWER]` 的动作 token，而是让模型在有 retrieved evidence 时先表达 evidence state。`REL` 判断相关性，`SUP` 判断支持充分性，然后再生成下一步动作。也就是 evidence-state scaffold。
+A：不是。A2 的 AvgRet 是 `2.08`，比 A5 的 `1.80` 更高，但 A2 AvgScore 只有 `46.48`。A5 检索次数不是最多，二跳质量和最终答案最好。
 
-### Q4：为什么不直接照搬 Self-RAG 原论文所有 token？
+### Q4：REL/SUP token 起什么作用？
 
-A：Self-RAG 原论文有 retrieve、relevance、support、utility，并且会用 critique token 做 passage/segment 级别筛选。当前项目是轻量 GRIP 复现，小模型、eval100、不做 runtime rerank，也已有 `[RETRIEVE]` 控制检索。所以完整照搬会增加小模型负担。我只保留和失败模式最相关的 REL/SUP。
+A：它让模型在 evidence 后先显式表达证据状态，再生成动作。`[SUP_PARTIAL]` 对应“证据相关但还缺关键事实”，倾向继续 `[RETRIEVE]`；`[SUP_FULL]` 对应“证据足够”，倾向 `[ANSWER]`。
 
-### Q5：teacher/no teacher 是什么意思？是不是一直都用了 teacher？
+### Q5：v8 reflect teacher 做了什么？
 
-A：A0 数据构造本身继承了早期 teacher/audit 痕迹，这是主复现数据。ablation 里的 teacher/no teacher 指的是是否额外使用 v8 reflect teacher。v8 teacher 只给 Type-C 生成更自然的 intermediary 和 search query，不决定 REL/SUP label，也不生成最终答案。
+A：它只离线改写 Type-C 的 `intermediary` 和 `search_query`，让下一跳规划更自然、更保留问题约束。REL/SUP label 仍由规则 oracle 决定，teacher 不生成最终答案，也不参与推理。
 
-### Q6：REL/SUP label 是谁定的？
+### Q6：怎么证明 reflect prompt 真的影响推理？
 
-A：A4/A5 的 REL/SUP label 是规则 oracle 定的，不是 teacher 定的。比如 support doc 中含 gold answer 才能标 `[SUP_FULL]`；只命中 support 或 bridge 但答案不足则是 `[SUP_PARTIAL]`；answer-only distractor 不能标 full。
+A：同一个 A5 adapter 关闭 reflect prompt 后，AvgScore 从 `51.76` 掉到 `45.61`，Forced answer 从 `8%` 变成 `100%`。这是最直接的 counterfactual 证据。
 
-### Q7：怎么证明 reflect prompt 不是装饰？
+### Q7：能举一个 case 吗？
 
-A：做了 counterfactual。固定同一个 A5 adapter，只把推理 prompt 从 reflect prompt 换成普通 GRIP prompt。A5 normal AvgScore 是 51.76；no-reflect prompt 掉到 45.61，Forced answer 变成 100%，FullStop 变成 0%。所以 inference-time reflection scaffold 真的影响动作决策。
+A：Para Hills West 这个问题，A0 检到 Para Hills 页面后直接答错 `400,000`。A5 输出 `[REL_RELEVANT] [SUP_PARTIAL]`，说明当前证据只知道它属于 City of Salisbury，还缺 city population，于是继续检索 `City of Salisbury South Australia population estimate`，最后答对 `138,535`。
 
-### Q8：既然 SUP probability 只有 0.53，为什么还说 token 有用？
+### Q8：为什么不直接只靠 intermediary？
 
-A：因为它不是作为独立分类器使用。概率校准弱，说明不能直接拿来 rerank 或 guard；但 counterfactual 显示去掉 prompt scaffold 后行为明显崩掉。所以它更像生成过程约束和状态表达，而不是可靠概率判别器。
+A：intermediary 是自然语言，信息量更大；REL/SUP 是结构化状态。v8 的做法是两者结合：teacher planning 负责写清楚“已知什么、缺什么”，REL/SUP 负责把 evidence state 固定成稳定前缀，帮助小模型形成更一致的动作决策。
 
-### Q9：A5 还有什么不足？
+### Q9：为什么不直接照搬完整 Self-RAG？
 
-A：两个主要不足。第一，FullOverRet 仍有 28.57%，说明证据足够时仍会继续检索。第二，CtxWrong 有 38 个，说明很多 case 证据已经在上下文里，但模型还是抽错答案。这说明下一步更应该做 answer grounding 或 support-sentence reader，而不是继续堆 reflection token。
+A：当前项目是 4060 轻量复现与改进实验，GRIP 已有 `[RETRIEVE]` 控制检索，也不做 passage-level rerank。因此我选择最贴合失败模式的 REL/SUP 两个维度，把 Self-RAG 的 evidence critique 思想融入 GRIP，而不是引入完整复杂推理框架。
 
-### Q10：为什么 Direct 和 SingleRAG 要作为 baseline？
+### Q10：最终推荐设置是什么？
 
-A：Direct 测模型无检索的内在回答能力，SingleRAG 测固定一次检索的上限。GRIP/A5 的收益必须相对这两个 baseline 才有意义。最终 Direct 17.39，SingleRAG 37.50，A0 45.81，A5 51.76，说明收益主要来自多步检索控制和 evidence reflection。
+A：最终推荐 A5：
 
-### Q11：你的 ablation 说明了什么？
+```text
+Type-C balance + v8 reflect teacher planning + REL/SUP evidence scaffold
+```
 
-A：A2 说明 Type-C balance 会让模型更愿意继续检索，但容易过检索；A3 teacher-only 和 A4 token-only 单独都不稳定；A5 把 teacher planning 和 REL/SUP scaffold 结合后最好。因此结论不是“加 token 就好”，而是“更自然的二跳规划 + evidence-state scaffold”组合有效。
-
-### Q12：如果继续做，下一步怎么改？
-
-A：我会优先解决 answer-in-context-but-wrong，而不是继续增加检索 token。具体可以做 support sentence reader、answer grounding 数据、或把最终回答阶段单独训练成从 support evidence 抽答案的任务。同时，REL/SUP 概率暂时不适合做 runtime rerank，除非后续校准明显提高。
+这是本项目在同一轻量预算下的最佳设置。

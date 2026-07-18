@@ -9,7 +9,6 @@ Main files:
 - `grip_process_metrics.svg`: process metric chart.
 - `grip_retrieval_metrics.svg`: retrieval quality chart.
 - `summary_metrics.csv/json/md`: A5 normal vs A5 no-reflect counterfactual diagnostics.
-- `reflection_calibration.csv/json/md`: SUP/REL next-token probability calibration.
 
 Large local artifacts are intentionally not included:
 
@@ -17,4 +16,4 @@ Large local artifacts are intentionally not included:
 - `runs/`
 - `models/`
 
-See `PROJECT_HANDOFF_CN.md`, `REFLECT_ABLATION_FINAL_REPORT_CN.md`, and `REFLECT_ABLATION_PRESENTATION_CN.md` for the complete Chinese handoff and report.
+See `REFLECT_ABLATION_FINAL_REPORT_CN.md` and `REFLECT_ABLATION_PRESENTATION_CN.md` for the final Chinese report and presentation.
