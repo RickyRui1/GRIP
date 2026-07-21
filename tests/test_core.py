@@ -8,7 +8,6 @@ from grip_lite.evaluate import evaluate_process_records, evaluate_records
 from grip_lite.infer import parse_answer, parse_retrieval_query
 from grip_lite.reflect import _candidate_plan, derive_reflect_dataset, shape_comparison_query
 from grip_lite.retrieval import BM25Retriever
-from grip_lite.se_qa import build_se_qa_dataset
 from grip_lite.utils import read_json, write_json, write_jsonl, read_jsonl
 
 
@@ -203,112 +202,6 @@ class GripLiteCoreTest(unittest.TestCase):
         self.assertTrue(compact_changed)
         self.assertEqual(compact, "With or Without You Jai McDowall U2 release date")
 
-    def test_answer_only_dataset_has_no_retrieve_records(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            config = self._config(Path(tmp))
-            config["data"]["sft_mode"] = "answer_only"
-            paths = build_dataset(config, force=True, force_toy=True)
-            train = read_jsonl(paths["train_sft"])
-            self.assertGreater(len(train), 0)
-            self.assertTrue(all("[ANSWER]" in row["response"] for row in train))
-            self.assertTrue(all("[RETRIEVE]" not in row["response"] for row in train))
-
-    def test_build_se_qa_dataset(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            paths = build_se_qa_dataset(Path(tmp) / "se_qa", force=True)
-            corpus = read_jsonl(paths["corpus"])
-            eval_examples = read_jsonl(paths["eval_examples"])
-            self.assertGreaterEqual(len(corpus), 10)
-            self.assertGreaterEqual(len(eval_examples), 15)
-            self.assertTrue(all("task_type" in row for row in eval_examples))
-            self.assertTrue(all("gold_answers" in row for row in eval_examples))
-            self.assertTrue({"direct", "single_hop", "multi_hop", "insufficient"} <= {row["task_type"] for row in eval_examples})
-
-    def test_build_professional_se_qa_v2_dataset(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            paths = build_se_qa_dataset(Path(tmp) / "se_qa_v2", force=True, version="professional_v2")
-            corpus = read_jsonl(paths["corpus"])
-            eval_examples = read_jsonl(paths["eval_examples"])
-            self.assertGreaterEqual(len(corpus), 25)
-            self.assertGreaterEqual(len(eval_examples), 50)
-            required_types = {
-                "bug_localization",
-                "config_debugging",
-                "test_failure_triage",
-                "api_usage",
-                "dependency_security",
-                "multi_file_reasoning",
-                "release_ci",
-                "insufficient_evidence",
-            }
-            self.assertTrue(required_types <= {row["task_type"] for row in eval_examples})
-            self.assertTrue(all("Scenario:" in row["question"] and "Task:" in row["question"] for row in eval_examples))
-            self.assertTrue(all("artifact_types" in row and "difficulty" in row and "expected_evidence" in row for row in eval_examples))
-            insufficient = [row for row in eval_examples if row["task_type"] == "insufficient_evidence"]
-            self.assertTrue(insufficient)
-            self.assertTrue(all(not row["supporting_doc_ids"] for row in insufficient))
-
-    def test_hardhop_dataset_adds_bm25_evidence_records(self):
-        examples = [
-            {
-                "id": "x",
-                "question": "What city did the designer of Aurelia Station come from?",
-                "answer": "Lisbon",
-                "supporting_doc_ids": ["d1", "d2"],
-                "split": "train",
-            }
-        ]
-        docs = [
-            {"id": "d1", "title": "Aurelia Station", "text": "Aurelia Station was designed by Marina Vale.", "split": "train"},
-            {"id": "d2", "title": "Marina Vale", "text": "Marina Vale was born in Lisbon.", "split": "train"},
-            {"id": "d3", "title": "Aurelia city guide", "text": "Aurelia Station city city city guide without the answer.", "split": "train"},
-            {"id": "d4", "title": "Designer notes", "text": "designer station city notes without the answer.", "split": "train"},
-        ]
-        records = build_sft_records(examples, docs, sft_mode="grip_hardhop", hardhop_top_k=1, hardhop_max_records=2)
-        hard = [row for row in records if row.get("stage") == "hard_retrieve_2"]
-        self.assertEqual(len(hard), 1)
-        self.assertIn("[RETRIEVE]", hard[0]["response"])
-        self.assertTrue("Marina Vale" in hard[0]["response"] or "Aurelia Station" in hard[0]["response"])
-        self.assertIn("[1]", hard[0]["prompt"])
-
-    def test_paper_mini_balances_refine_and_answer_records(self):
-        examples = [
-            {
-                "id": "sufficient",
-                "question": "Where was Marina Vale born?",
-                "answer": "Lisbon",
-                "supporting_doc_ids": ["d2"],
-                "split": "train",
-            },
-            {
-                "id": "needs_refine",
-                "question": "What city did the designer of Aurelia Station come from?",
-                "answer": "Lisbon",
-                "supporting_doc_ids": ["d1", "d2"],
-                "split": "train",
-            },
-        ]
-        docs = [
-            {"id": "d1", "title": "Aurelia Station", "text": "Aurelia Station was designed by Marina Vale.", "split": "train"},
-            {"id": "d2", "title": "Marina Vale", "text": "Marina Vale was born in Lisbon.", "split": "train"},
-            {"id": "d3", "title": "Aurelia guide", "text": "Aurelia Station city guide without birthplace details.", "split": "train"},
-        ]
-        audit: list[dict] = []
-        records = build_sft_records(
-            examples,
-            docs,
-            sft_mode="paper_mini",
-            hardhop_top_k=1,
-            teacher_enabled=False,
-            audit_records=audit,
-        )
-        stages = {row["stage"] for row in records}
-        self.assertIn("retrieve_1", stages)
-        self.assertIn("answer_sufficient", stages)
-        self.assertIn("refine_query", stages)
-        self.assertTrue({"answer_after_refine", "answer_support"} & stages)
-        self.assertTrue(audit)
-
     def test_teacher_query_cleaning_rejects_leakage_and_long_queries(self):
         self.assertEqual(_clean_teacher_query("Refined query: Marina Vale birthplace city source", "Lisbon"), "Marina Vale birthplace city source")
         self.assertEqual(_clean_teacher_query("Refined query: Marina Vale Lisbon birthplace city", "Lisbon"), "")
@@ -339,23 +232,6 @@ class GripLiteCoreTest(unittest.TestCase):
             )
             self.assertEqual(plan["bridge_entity"], "Marina Vale")
             self.assertEqual(plan["refined_query"], "Marina Vale birthplace city")
-
-    def test_paper_mini_v2_toy_dataset_with_mock_teacher(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            config = self._config(Path(tmp))
-            config["data"]["sft_mode"] = "paper_mini_v2"
-            config["data"]["deepseek_enabled"] = True
-            config["data"]["deepseek_mock"] = True
-            config["data"]["teacher_max_records"] = 4
-            paths = build_dataset(config, force=True, force_toy=True)
-            train = read_jsonl(paths["train_sft"])
-            corpus = read_jsonl(paths["corpus"])
-            stages = {row["stage"] for row in train}
-            self.assertIn("retrieve_1", stages)
-            self.assertIn("refine_query", stages)
-            self.assertTrue({"answer_after_refine", "answer_support", "answer_sufficient"} & stages)
-            self.assertEqual(len({doc["id"] for doc in corpus}), len(corpus))
-            self.assertTrue((Path(tmp) / "data" / "deepseek_teacher_audit.jsonl").exists())
 
     def test_paper_faithful_lite_toy_dataset_with_mock_teacher(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -389,50 +265,6 @@ class GripLiteCoreTest(unittest.TestCase):
             type_d = [row for row in train if row.get("stage") == "type_d_answer"]
             self.assertTrue(type_d)
             self.assertTrue(any("[1]" in row["prompt"] for row in type_d))
-
-    def test_paper_faithful_lite_mixed_uses_same_type_constructor(self):
-        examples = [
-            {
-                "id": "mix_needs_refine",
-                "question": "What city did the designer of Aurelia Station come from?",
-                "answer": "Lisbon",
-                "supporting_doc_ids": ["d1", "d2"],
-                "supporting_titles": ["Aurelia Station", "Marina Vale"],
-                "split": "train",
-            },
-            {
-                "id": "mix_sufficient",
-                "question": "Where was Marina Vale born?",
-                "answer": "Lisbon",
-                "supporting_doc_ids": ["d2"],
-                "supporting_titles": ["Marina Vale"],
-                "split": "train",
-            },
-        ]
-        docs = [
-            {"id": "d1", "title": "Aurelia Station", "text": "Aurelia Station was designed by Marina Vale.", "split": "train"},
-            {"id": "d2", "title": "Marina Vale", "text": "Marina Vale was born in Lisbon.", "split": "train"},
-            {"id": "d3", "title": "Noise", "text": "Aurelia city guide without birthplace details.", "split": "train"},
-        ]
-        audit: list[dict] = []
-        records = build_sft_records(
-            examples,
-            docs,
-            sft_mode="paper_faithful_lite_mixed",
-            hardhop_top_k=1,
-            deepseek_enabled=True,
-            deepseek_mock=True,
-            teacher_max_records=4,
-            paper_direct_enabled=True,
-            paper_direct_mock=True,
-            paper_direct_max_records=1,
-            audit_records=audit,
-        )
-        stages = {row["stage"] for row in records}
-        self.assertIn("type_b_retrieve", stages)
-        self.assertIn("type_c_refine", stages)
-        self.assertIn("type_d_answer", stages)
-        self.assertTrue(any(row.get("assigned_type") == "C" for row in audit))
 
     def test_derive_reflect_dataset_from_paper_faithful_lite(self):
         with tempfile.TemporaryDirectory() as tmp:

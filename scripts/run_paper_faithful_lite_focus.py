@@ -125,7 +125,6 @@ def _write_summary(output_root: Path, data_paths: dict[str, str], elapsed_sec: f
         f"- Data source: `{report.get('source')}`",
         f"- SFT mode: `{report.get('sft_mode')}`",
         f"- Hotpot train examples: `{report.get('hotpot_train_examples')}`",
-        f"- External train examples: `{report.get('external_train_examples')}`",
         f"- SFT records: `{report.get('sft_records')}`",
         f"- Stage counts: `{report.get('stage_counts')}`",
         f"- Teacher audit records: `{report.get('teacher_audit_records')}`",
@@ -177,10 +176,6 @@ def main() -> None:
     parser.add_argument("--max-steps", type=int, default=140)
     parser.add_argument("--max-examples", type=int, default=100)
     parser.add_argument("--teacher-max-records", type=int, default=400)
-    parser.add_argument("--external-train-size", type=int, default=400)
-    parser.add_argument("--external-min-train", type=int, default=80)
-    parser.add_argument("--external-scan-train", type=int, default=2500)
-    parser.add_argument("--external-time-budget-sec", type=int, default=1200)
     parser.add_argument("--deepseek-model", default="deepseek-v4-flash")
     parser.add_argument("--deepseek-concurrency", type=int, default=8)
     parser.add_argument("--deepseek-timeout", type=int, default=60)
@@ -190,7 +185,6 @@ def main() -> None:
     parser.add_argument("--audit-examples", type=int, default=50)
     parser.add_argument("--force-data", action="store_true")
     parser.add_argument("--skip-train", action="store_true")
-    parser.add_argument("--no-external", action="store_true")
     parser.add_argument("--mock-teacher", action="store_true")
     parser.add_argument("--mock-direct", action="store_true")
     parser.add_argument("--support-title-hint", action="store_true")
@@ -211,12 +205,6 @@ def main() -> None:
     data_cfg = run_config.setdefault("data", {})
     data_cfg["output_dir"] = str(data_dir)
     data_cfg["sft_mode"] = "paper_faithful_lite"
-    data_cfg["prefer_external_qa"] = (not args.toy) and (not args.no_external)
-    data_cfg["external_train_size"] = args.external_train_size
-    data_cfg["external_min_train"] = args.external_min_train
-    data_cfg["external_scan_train"] = args.external_scan_train
-    data_cfg["external_time_budget_sec"] = args.external_time_budget_sec
-    data_cfg["external_trivia_configs"] = ["rc.wikipedia", "rc.web", "unfiltered"]
     data_cfg["teacher_max_records"] = args.teacher_max_records
     data_cfg["deepseek_enabled"] = True
     data_cfg["deepseek_model"] = args.deepseek_model

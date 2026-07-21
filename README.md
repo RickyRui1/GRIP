@@ -98,7 +98,7 @@ $env:DEEPSEEK_API_KEY="your_api_key"
 ## Reproduce A0 Main
 
 ```powershell
-python scripts/run_paper_faithful_lite_focus.py --force-data --no-external --teacher-max-records 400 --direct-max-records 800 --max-steps 220 --max-examples 100 --output-dir runs/grip_lite_qwen25_1_5b_paper_faithful_lite_sft220 --data-dir data/grip_lite_paper_faithful_lite
+python scripts/run_paper_faithful_lite_focus.py --force-data --teacher-max-records 400 --direct-max-records 800 --max-steps 220 --max-examples 100 --output-dir runs/grip_lite_qwen25_1_5b_paper_faithful_lite_sft220 --data-dir data/grip_lite_paper_faithful_lite
 ```
 
 ## Reproduce A5 GRIP-Reflect v8
