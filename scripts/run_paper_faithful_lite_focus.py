@@ -219,7 +219,7 @@ def main() -> None:
     direct_max_records = args.direct_max_records
     if args.audit_only and args.toy:
         direct_max_records = min(direct_max_records, max(1, args.audit_examples // 5))
-        data_cfg["hardhop_top_k"] = 1
+        data_cfg["paper_top_k"] = 1
     data_cfg["paper_direct_max_records"] = direct_max_records
     data_cfg["paper_support_title_hint"] = args.support_title_hint
     if args.audit_only and args.toy:

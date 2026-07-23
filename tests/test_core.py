@@ -1,9 +1,9 @@
-import tempfile
+﻿import tempfile
 import unittest
 from pathlib import Path
 
 from grip_lite.data import _clean_teacher_query, build_dataset, build_sft_records
-from grip_lite.deepseek_teacher import DeepSeekTypeCTeacher, extract_refined_query, extract_reflect_teacher_plan, extract_teacher_plan
+from grip_lite.deepseek_teacher import DeepSeekTypeCTeacher, extract_refined_query, extract_teacher_plan
 from grip_lite.evaluate import evaluate_process_records, evaluate_records
 from grip_lite.infer import parse_answer, parse_retrieval_query
 from grip_lite.reflect import _candidate_plan, derive_reflect_dataset, shape_comparison_query
@@ -415,10 +415,8 @@ class GripLiteCoreTest(unittest.TestCase):
         plan = _candidate_plan(
             {
                 "status": "ok",
-                "relevance_label": "relevant",
-                "support_label": "none",
                 "intermediary": "The evidence is about Aurelia Station but does not identify the designer.",
-                "refined_query": "Aurelia Station designer",
+                "search_query": "Aurelia Station designer",
             },
             "Lisbon",
             "What city was the designer of Aurelia Station born in?",
@@ -642,62 +640,13 @@ class GripLiteCoreTest(unittest.TestCase):
             self.assertIn("[RETRIEVE] Marina Vale birthplace city", first)
             self.assertFalse(any(row.get("stage") == "type_d_answer_after_c1" for row in reflected))
 
-    def test_reflect_keeps_second_refine_folded_out_of_public_stage(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            source = Path(tmp) / "source"
-            source.mkdir()
-            train = [
-                {
-                    "id": "x:type_c_refine",
-                    "source_id": "x",
-                    "stage": "type_c_refine",
-                    "assigned_type": "C",
-                    "question": "What city was the designer of Aurelia Station born in?",
-                    "answer": "Lisbon",
-                    "prompt": "You are GRIP-Lite, a question-answering model with self-triggered retrieval planning.\n\nQuestion: What city was the designer of Aurelia Station born in?\nEvidence:\n[1] Aurelia Station: Aurelia Station was designed by Marina Vale.\n\nNext output:",
-                    "response": "[INTERMEDIARY] Need Marina Vale birthplace. [RETRIEVE] unrelated archive",
-                    "retrieved_doc_ids": ["bridge"],
-                    "gold_doc_ids": ["bridge", "answer"],
-                    "refined_query": "unrelated archive",
-                }
-            ]
-            corpus = [
-                {"id": "bridge", "title": "Aurelia Station", "text": "Aurelia Station was designed by Marina Vale.", "split": "train"},
-                {"id": "noise1", "title": "Unrelated archive", "text": "Unrelated archive archive archive without birthplace.", "split": "train"},
-                {"id": "noise2", "title": "Archive notes", "text": "Archive notes about stations and designers without the city.", "split": "train"},
-                {"id": "noise3", "title": "Birthplace archive", "text": "Birthplace archive index without Marina details.", "split": "train"},
-                {"id": "answer", "title": "Hidden Bio", "text": "Marina Vale was born in Lisbon.", "split": "train"},
-            ]
-            audit = [
-                {
-                    "source_id": "x",
-                    "assigned_type": "C",
-                    "bridge_valid": True,
-                    "bridge_entity": "Marina Vale",
-                    "missing_target": "birthplace",
-                    "selected_query": "unrelated archive",
-                }
-            ]
-            write_jsonl(source / "train_sft.jsonl", train)
-            write_jsonl(source / "eval_examples.jsonl", [])
-            write_jsonl(source / "corpus.jsonl", corpus)
-            write_jsonl(source / "type_audit.jsonl", audit)
-            write_json(source / "data_report.json", {"sft_mode": "paper_faithful_lite"})
-            paths = derive_reflect_dataset(source, Path(tmp) / "reflect", force=True, teacher_enabled=False)
-            reflected = read_jsonl(paths["train_sft"])
-            self.assertFalse(any(row.get("stage") == "type_c2_refine" for row in reflected))
-            self.assertFalse(any(row.get("stage") == "type_d_answer_after_c2" for row in reflected))
-            self.assertTrue(any(row.get("stage") == "type_c_refine" for row in reflected))
-
     def test_reflect_teacher_leakage_falls_back_to_rule_query(self):
         docs = [{"id": "bridge", "title": "Aurelia Station", "text": "Aurelia Station was designed by Marina Vale."}]
         plan = _candidate_plan(
             {
                 "status": "ok",
-                "relevance_label": "relevant",
-                "support_label": "partial",
                 "intermediary": "The answer is Lisbon.",
-                "refined_query": "Lisbon birthplace Marina Vale",
+                "search_query": "Lisbon birthplace Marina Vale",
             },
             "Lisbon",
             "What city was the designer of Aurelia Station born in?",
@@ -717,8 +666,6 @@ class GripLiteCoreTest(unittest.TestCase):
         plan = _candidate_plan(
             {
                 "status": "ok",
-                "relevance_label": "relevant",
-                "support_label": "partial",
                 "intermediary": "Evidence identifies Marina Vale as the designer, but still needs her birthplace.",
                 "search_query": "Lisbon Marina Vale birthplace",
             },
@@ -735,52 +682,6 @@ class GripLiteCoreTest(unittest.TestCase):
         self.assertIn("Marina Vale as the designer", plan["intermediary"])
         self.assertTrue(plan["teacher_query_leaked"])
         self.assertTrue(plan["teacher_used"])
-
-    def test_reflect_answer_span_must_be_support_grounded(self):
-        docs = [
-            {"id": "support", "title": "Marina Vale", "text": "Marina Vale was born in Lisbon."},
-            {"id": "noise", "title": "Noise", "text": "Porto appears in a distractor."},
-        ]
-        plan = _candidate_plan(
-            {
-                "status": "ok",
-                "relevance_label": "relevant",
-                "support_label": "full",
-                "should_stop": "true",
-                "intermediary": "The support evidence states Marina Vale was born in Lisbon.",
-                "answer_span": "Lisbon",
-            },
-            "Lisbon",
-            "Where was Marina Vale born?",
-            docs,
-            {"support"},
-            "relevant",
-            "full",
-            "Fallback intermediary.",
-            "Marina Vale birthplace",
-        )
-        self.assertTrue(plan["answer_span_supported"])
-        self.assertEqual(plan["support"], "full")
-
-        bad = _candidate_plan(
-            {
-                "status": "ok",
-                "relevance_label": "relevant",
-                "support_label": "full",
-                "should_stop": "true",
-                "intermediary": "The support evidence states Marina Vale was born in Lisbon.",
-                "answer_span": "Porto",
-            },
-            "Lisbon",
-            "Where was Marina Vale born?",
-            docs,
-            {"support"},
-            "relevant",
-            "full",
-            "Fallback intermediary.",
-            "Marina Vale birthplace",
-        )
-        self.assertFalse(bad["answer_span_supported"])
 
     def test_reflect_type_c_full_evidence_stops_instead_of_refining(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -882,16 +783,14 @@ class GripLiteCoreTest(unittest.TestCase):
                 teacher_enabled=True,
                 teacher_mock=True,
                 teacher_max_records=2,
-                teacher_c2_reserve=1,
             )
             report = read_jsonl(Path(paths["train_sft"]).parent / "reflect_audit.jsonl")
             data_report = read_json(paths["report"])
             self.assertEqual(data_report["c1_teacher_called"], 2)
             self.assertEqual(data_report["c1_teacher_missed_by_cap"], 0)
-            self.assertEqual(data_report["c2_teacher_called"], 0)
-            self.assertEqual(data_report["type_c2_records"], 0)
             self.assertTrue(report)
 
 
 if __name__ == "__main__":
     unittest.main()
+

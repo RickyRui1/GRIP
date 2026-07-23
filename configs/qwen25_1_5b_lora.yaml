@@ -61,12 +61,3 @@ inference:
 
 evaluation:
   output_dir: runs/grip_lite_qwen25_1_5b/eval
-
-se_qa:
-  output_dir: data/se_qa
-
-quick:
-  train_size: 64
-  eval_size: 24
-  max_steps: 20
-  max_new_tokens: 80
